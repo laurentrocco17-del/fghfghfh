@@ -1,0 +1,126 @@
+do
+    local PC = _G.PC or getgenv().PC
+    if not PC then return end
+
+    local T = PC.T
+    local CoreGui = game:GetService("CoreGui")
+    local LP = PC.LP
+    local PG = LP:FindFirstChild("PlayerGui") or LP:WaitForChild("PlayerGui")
+
+    local function resolvePage(page)
+        if not page then return nil end
+        if page:IsA("ScrollingFrame") then return page end
+        for _, c in ipairs(page:GetDescendants()) do
+            if c:IsA("ScrollingFrame") then return c end
+        end
+        return page
+    end
+
+    local function nextY(page)
+        local hi = 4
+        for _, c in ipairs(page:GetChildren()) do
+            if c:IsA("GuiObject") and c.Visible then
+                local b = c.Position.Y.Offset + c.Size.Y.Offset
+                if b > hi then hi = b end
+            end
+        end
+        return hi + 8
+    end
+
+    local visPage = resolvePage(PC.pgVisual)
+    if not visPage then return end
+
+    local y = nextY(visPage)
+    PC.mkHeader(visPage, y, "COSMETICS")
+
+    PC.btnSkinLoad = PC.mkBtn(visPage, y + 28, 1, 0, "SKINCHANGER: OFF", false)
+
+    local qatGui = nil
+    local qatLoaded = false
+    local qatVisible = false
+
+    local function killCache()
+        local c = getgenv().Rivals_weaponCosmeticCache
+        if c then c.building = false end
+    end
+
+    local function findQatGui()
+        for _, root in ipairs({CoreGui, PG}) do
+            if root then
+                for _, g in ipairs(root:GetChildren()) do
+                    if g:IsA("ScreenGui") and g ~= PC.gui and g.Name ~= "NEXUS" and g.Name ~= "nxAddon" then
+                        local n = g.Name:lower()
+                        if n:find("fluent") or n:find("toast") or n:find("rivals") or n:find("custom") or n:find("weapon") then
+                            return g
+                        end
+                    end
+                end
+            end
+        end
+        return nil
+    end
+
+    local function setQatVisible(v)
+        qatVisible = v
+        if qatGui and qatGui.Parent then
+            qatGui.Enabled = v
+        end
+    end
+
+    local function updateToggle()
+        if qatVisible then
+            PC.btnSkinLoad.Text = "SKINCHANGER: ON"
+            PC.btnSkinLoad.BackgroundColor3 = T.accent
+            PC.btnSkinLoad.TextColor3 = T.bg
+        else
+            PC.btnSkinLoad.Text = qatLoaded and "SKINCHANGER: OFF" or "LOAD SKINCHANGER"
+            PC.btnSkinLoad.BackgroundColor3 = T.panel2
+            PC.btnSkinLoad.TextColor3 = T.text
+        end
+    end
+
+    PC.btnSkinLoad.MouseButton1Click:Connect(function()
+        if not qatLoaded then
+            PC.btnSkinLoad.Text = "LOADING..."
+            task.spawn(function()
+                getgenv().Rivals_installSkinModuleRedirectHook = function() return end
+                getgenv().Rivals_withOthHook = function(_, fn) return fn, false end
+                getgenv().Rivals_skinRedirectHooked = true
+
+                pcall(function()
+                    loadstring(game:HttpGet("https://pastefy.app/QATttgRx/raw"))()
+                end)
+
+                for _ = 1, 60 do
+                    task.wait(0.1)
+                    killCache()
+                end
+
+                qatGui = findQatGui()
+                qatLoaded = qatGui ~= nil
+                if qatLoaded then
+                    setQatVisible(true)
+                end
+                updateToggle()
+            end)
+            return
+        end
+
+        setQatVisible(not qatVisible)
+        updateToggle()
+    end)
+
+    task.spawn(function()
+        while task.wait(1) do
+            if qatLoaded and not qatGui then
+                qatGui = findQatGui()
+            end
+            if qatGui and qatGui.Parent and qatGui.Enabled ~= qatVisible then
+                qatGui.Enabled = qatVisible
+            end
+            if qatLoaded and getgenv().Rivals_weaponCosmeticCache and getgenv().Rivals_weaponCosmeticCache.building then
+                killCache()
+            end
+        end
+    end)
+end
