@@ -88,7 +88,7 @@ do
                 getgenv().Rivals_skinRedirectHooked = true
 
                 pcall(function()
-                    loadstring(game:HttpGet("https://pastefy.app/QATttgRx/raw"))()
+                    https://raw.githubusercontent.com/laurentrocco17-del/gfdgdfgd/refs/heads/main/fgdfg
                 end)
 
                 for _ = 1, 60 do
